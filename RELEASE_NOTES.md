@@ -1,3 +1,40 @@
+# Photos Unlimited 1.3.0
+
+Free up storage now works through very long queues by itself.
+
+- **Failures no longer end the run.** A lost connection or a busy Google makes the app wait
+  and try again. Before, one timeout stopped everything as "Paused", and one server error
+  could mark a photo as failed.
+- **No more 25-minute limit.** A run lasts up to 5 hours. If Android or a limit ends it, the
+  rest continues in the background or when you open the app, until you pause it. Items are
+  still replaced one at a time, and everything stops if a replacement uses storage.
+- **Progress and reasons:** the notification shows "12 of 300 done", and Storage says why a
+  run stopped.
+- **Resume no longer disappears** after 20 items while more are waiting, and the count of
+  unfinished items is the whole queue.
+- **A lost sign-in can be repaired** while an item is only on the phone: reconnecting the
+  same account is always allowed.
+- **New icons:** a white launcher icon with a teal cloud, and Material Symbols in the app.
+
+## Install
+
+Android 13 or newer. Download `Photos-Unlimited.apk` and install it over your current
+version to keep your setup; wait until Free up is not in the middle of an item. Verify it
+with `SHA256SUMS.txt`. The signing certificate's SHA-256 fingerprint is
+`cbd14272c6aaa0568df8cc8be4ec10be9c6a2ebc0354eb202b5a05d8cda74bce`.
+
+## Known limits
+
+Android decides when background work runs. On phones with aggressive battery managers, such
+as Xiaomi, allow Autostart and no battery restrictions, or open the app to continue.
+
+## Validation
+
+103 JVM tests and 38 Android instrumentation tests passed; lint had no errors. On a test
+account, a build made before the last four review fixes finished a queue by itself after 20
+requests were made to fail and the run was cut short: every item replaced once, none charged.
+In-place signed upgrades from 1.0.0 and 1.2.1 were checked on a test emulator.
+
 # Photos Unlimited 1.2.1
 
 A small fix to the Storage scan, and a diagnostic for scan problems.

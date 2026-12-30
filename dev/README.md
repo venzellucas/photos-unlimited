@@ -52,6 +52,6 @@ language model, and no person reviewed any of them.
   `PREVIOUS_APK` pointing at the last signed release, and finish with `tools/check-publication.py`.
   - Only the author holds the signing key, so updates that install over existing copies come
     from the author's releases.
-  - The next release needs versionCode 13 or higher, because two 1.2.1 test builds used 11.
+  - The next release needs versionCode 14 or higher (1.3.0 used 13).
 - **Scan problems.** Ask for the report from Settings → Advanced diagnostic → Copy report. Its
   "Library shape" part holds only field numbers, wire types and length buckets.
