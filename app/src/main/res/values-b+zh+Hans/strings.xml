@@ -96,13 +96,18 @@
     <string name="reclaim_stopped_attention">已停止：%1$s 需要处理。其余项目未做任何更改。</string>
     <string name="reclaim_checking_phone">正在检查照片是否仍在这部手机上…</string>
     <string name="reclaim_finished">已完成。</string>
-    <plurals name="reclaim_still_in_progress">
-        <item quantity="other">仍有 %1$d 个项目在处理中。请打开“存储空间”继续。</item>
-    </plurals>
+    <!-- %1$d and %2$d are numbers of items. -->
+    <string name="reclaim_progress">已完成 %1$d 个，共 %2$d 个</string>
+    <!-- %1$s is an error message without a final period. -->
+    <string name="reclaim_retrying">暂时无法继续：%1$s。稍后将重试。</string>
+    <!-- Fits inside reclaim_retrying and reclaim_continues_after. -->
+    <string name="reclaim_reason_network">连接失败</string>
+    <string name="reclaim_continues">已暂时停止。其余项目将自动继续。</string>
+    <!-- %1$s is an error message without a final period. -->
+    <string name="reclaim_continues_after">已暂时停止：%1$s。其余项目将自动继续。</string>
+    <string name="reclaim_gave_up">多次尝试均无进展，已停止自动重试。请在网络良好时继续。</string>
     <string name="reclaim_paused">已暂停。继续后，已开始处理的项目将继续进行。</string>
     <string name="reclaim_reconnect">请重新关联您的 Google 账号，以继续释放存储空间。</string>
-    <!-- %1$s is an error message. -->
-    <string name="reclaim_google_stopped">Google 相册已中止此次运行：%1$s</string>
     <!-- %1$s is an error message. -->
     <string name="reclaim_interrupted">已中断：%1$s 请继续以完成。</string>
     <string name="reclaim_unexpected">运行意外停止。已开始处理的项目将安全地继续。</string>

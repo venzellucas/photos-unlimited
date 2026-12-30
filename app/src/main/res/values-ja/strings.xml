@@ -96,13 +96,18 @@
     <string name="reclaim_stopped_attention">停止しました: %1$s に対応が必要です。残りのアイテムには何も行っていません。</string>
     <string name="reclaim_checking_phone">写真がまだこのスマートフォンにあることを確認しています…</string>
     <string name="reclaim_finished">完了しました。</string>
-    <plurals name="reclaim_still_in_progress">
-        <item quantity="other">%1$d 件がまだ処理中です。続行するには「ストレージ」を開いてください。</item>
-    </plurals>
+    <!-- %1$d and %2$d are numbers of items. -->
+    <string name="reclaim_progress">%2$d 件中 %1$d 件完了</string>
+    <!-- %1$s is an error message without a final period. -->
+    <string name="reclaim_retrying">現在うまくいっていません: %1$s。まもなく再試行します。</string>
+    <!-- Fits inside reclaim_retrying and reclaim_continues_after. -->
+    <string name="reclaim_reason_network">接続に失敗しました</string>
+    <string name="reclaim_continues">いったん停止しました。残りは自動的に続行されます。</string>
+    <!-- %1$s is an error message without a final period. -->
+    <string name="reclaim_continues_after">いったん停止しました: %1$s。残りは自動的に続行されます。</string>
+    <string name="reclaim_gave_up">何度試しても進まなかったため、自動再試行を停止しました。接続が良好なときに再開してください。</string>
     <string name="reclaim_paused">一時停止中です。すでに開始したアイテムは、再開すると続行されます。</string>
     <string name="reclaim_reconnect">空き容量を増やす処理を続行するには、Google アカウントを再接続してください。</string>
-    <!-- %1$s is an error message. -->
-    <string name="reclaim_google_stopped">Google フォトが実行を停止しました: %1$s</string>
     <!-- %1$s is an error message. -->
     <string name="reclaim_interrupted">中断されました: %1$s 続行するには再開してください。</string>
     <string name="reclaim_unexpected">実行が予期せず停止しました。すでに開始したアイテムは安全に再開されます。</string>

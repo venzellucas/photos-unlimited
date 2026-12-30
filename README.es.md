@@ -104,6 +104,9 @@ desaparecido antes de que pueda existir un reemplazo idéntico. Por eso cada ele
 
 Propiedades de seguridad:
 
+- Si la conexión o Google fallan por un momento, la app espera y vuelve a intentarlo. Si
+  Android termina la ejecución, el resto continúa en segundo plano, siempre un elemento a
+  la vez, hasta que la pauses.
 - Cada paso se registra en un diario antes de ejecutarse; si hay una caída, se reanuda de
   forma segura. Si la copia cambia antes de la eliminación, el original se restaura desde
   la Papelera. Un reemplazo cobrado o cualquier elemento que requiera atención detiene

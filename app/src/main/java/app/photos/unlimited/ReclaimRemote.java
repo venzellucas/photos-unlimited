@@ -117,6 +117,9 @@ public final class ReclaimRemote implements ReclaimEngine.Remote {
           40,
           System.currentTimeMillis() + 2 * 60 * 1000L,
           null);
+      // Part of the library is still unread: "not found" would prove nothing.
+      if (db.scan(account).cursor().stage() != LibraryProtocol.Stage.DONE)
+        throw new ReclaimEngine.Later(Text.get(R.string.reclaim_wait_scan));
       return db.item(account, key);
     } finally {
       LibrarySync.unlock();

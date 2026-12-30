@@ -99,6 +99,9 @@ uma substituta idêntica possa existir. Assim, cada item:
 
 Propriedades de segurança:
 
+- Se a conexão ou o Google falhar por um momento, o app espera e tenta de novo. Se o
+  Android encerrar a execução, o restante continua em segundo plano, ainda um item por
+  vez, até você pausar.
 - Cada etapa é registrada em um diário antes de ser executada; uma falha é retomada com
   segurança. Se a cópia mudar antes da exclusão, o original é restaurado da lixeira. Uma
   substituta cobrada ou qualquer item que precise de atenção interrompe toda a execução.

@@ -23,6 +23,7 @@
         <activity android:name=".SignInActivity" android:exported="false" />
         <activity android:name=".AccountProbeActivity" android:exported="false" />
         <service android:name=".BackupJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
+        <service android:name=".ReclaimJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <service android:name=".BackupService" android:foregroundServiceType="dataSync" android:exported="false" />
         <service android:name=".InventoryService" android:foregroundServiceType="dataSync" android:exported="false" />
         <service android:name=".ReclaimService" android:foregroundServiceType="dataSync" android:exported="false" />

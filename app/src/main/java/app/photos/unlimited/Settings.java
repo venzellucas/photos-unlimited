@@ -141,6 +141,33 @@ public final class Settings {
     prefs.edit().putInt("recoveryOther", count).apply();
   }
 
+  /** Whose Free up may continue by itself: started by the user and not paused. Empty: nobody's. */
+  public String reclaimAuto() {
+    return prefs.getString("reclaimAutoAccount", "");
+  }
+
+  public void reclaimAuto(String account) {
+    prefs.edit().putString("reclaimAutoAccount", account).commit();
+  }
+
+  /** Why the last Free up run stopped before the end; empty when it finished. */
+  public String reclaimNote() {
+    return prefs.getString("reclaimNote", "");
+  }
+
+  public void reclaimNote(String text) {
+    prefs.edit().putString("reclaimNote", text).commit();
+  }
+
+  /** Continuations in a row that changed nothing. */
+  public int reclaimIdleRuns() {
+    return prefs.getInt("reclaimIdleRuns", 0);
+  }
+
+  public void reclaimIdleRuns(int count) {
+    prefs.edit().putInt("reclaimIdleRuns", count).commit();
+  }
+
   public long lastRun() {
     return prefs.getLong("lastRun", 0);
   }

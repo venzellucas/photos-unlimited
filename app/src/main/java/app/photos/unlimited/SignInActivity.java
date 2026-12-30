@@ -133,6 +133,22 @@ public final class SignInActivity extends ThemedActivity {
             PhotosApi.checkStopped(stop);
             AccountStore store = new AccountStore(this);
             String old = store.email();
+            if (!old.isEmpty() && !old.equalsIgnoreCase(PhotosApi.email(credential))) {
+              // A background Free up run must not lose its account halfway through an item.
+              ReclaimRun.pause(this);
+              for (int i = 0; i < 300 && ReclaimRun.busy(); i++) Thread.sleep(100);
+              int unsafe;
+              try (ReclaimDb db = new ReclaimDb(this)) {
+                unsafe = db.unsafeAll();
+              }
+              if (unsafe > 0 || ReclaimRun.busy())
+                throw new PhotosApi.ApiException(
+                    getResources()
+                        .getQuantityString(
+                            R.plurals.account_unfinished, Math.max(1, unsafe), Math.max(1, unsafe)),
+                    false,
+                    false);
+            }
             store.save(credential);
             Settings settings = new Settings(this);
             if (!old.equals(store.email())) {

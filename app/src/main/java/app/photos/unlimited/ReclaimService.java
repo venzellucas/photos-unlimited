@@ -5,28 +5,26 @@ import android.content.*;
 import android.os.IBinder;
 import android.os.PowerManager;
 import java.io.File;
-import java.io.IOException;
-import java.io.InterruptedIOException;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Works through queued reclaim jobs in a visible foreground service. Stops the whole run as soon
- * as one replacement is charged: the remaining originals then stay untouched.
- */
+/** Runs {@link ReclaimRun} in a visible foreground service, started by the user. */
 public final class ReclaimService extends Service {
-  private static final AtomicBoolean BUSY = new AtomicBoolean();
-  private static volatile String status = "";
+  static final int NOTIFICATION = 7402;
+
+  /** Android 15 stops dataSync services after 6 hours a day; end first, between two items. */
+  static final long RUN_LIMIT = 5 * 60 * 60 * 1000L;
+
   private final AtomicBoolean stop = new AtomicBoolean();
   private PowerManager.WakeLock wake;
-  private boolean ownsRun;
+  private volatile boolean ownsRun;
+  private volatile boolean automatic;
 
   public static boolean busy() {
-    return BUSY.get();
+    return ReclaimRun.busy();
   }
 
   public static String status() {
-    return status;
+    return ReclaimRun.status();
   }
 
   /** Where staged copies live, as MediaStore records it. */
@@ -60,28 +58,28 @@ public final class ReclaimService extends Service {
                 NotificationManager.IMPORTANCE_LOW));
   }
 
-  private Notification notification(String text, long done, long total) {
+  static Notification notification(Context context, String text, long done, long total) {
     PendingIntent open =
         PendingIntent.getActivity(
-            this,
+            context,
             6,
-            new Intent(this, MainActivity.class).putExtra("screen", 3),
+            new Intent(context, MainActivity.class).putExtra("screen", 3),
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     PendingIntent pause =
         PendingIntent.getService(
-            this,
+            context,
             7,
-            new Intent(this, ReclaimService.class).setAction("pause"),
+            new Intent(context, ReclaimService.class).setAction("pause"),
             PendingIntent.FLAG_IMMUTABLE);
     Notification.Builder b =
-        new Notification.Builder(this, "reclaim")
+        new Notification.Builder(context, "reclaim")
             .setSmallIcon(R.drawable.ic_storage)
-            .setContentTitle(getString(R.string.reclaim_notification_title))
+            .setContentTitle(context.getString(R.string.reclaim_notification_title))
             .setContentText(text)
             .setContentIntent(open)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
-            .addAction(new Notification.Action.Builder(null, getString(R.string.action_pause), pause).build());
+            .addAction(new Notification.Action.Builder(null, context.getString(R.string.action_pause), pause).build());
     if (total > 0) b.setProgress(1000, (int) (done * 1000 / total), false);
     else b.setProgress(0, 0, true);
     return b.build();
@@ -90,40 +88,46 @@ public final class ReclaimService extends Service {
   @Override
   public int onStartCommand(Intent intent, int flags, int startId) {
     if (intent != null && "pause".equals(intent.getAction())) {
-      stop.set(true);
+      ReclaimRun.pause(this);
+      if (!ownsRun) stopSelf(startId); // the run belongs to ReclaimJob
       return START_NOT_STICKY;
     }
-    startForeground(7402, notification(getString(R.string.reclaim_preparing), 0, 0));
-    if (!BUSY.compareAndSet(false, true)) return START_NOT_STICKY;
+    startForeground(
+        NOTIFICATION, notification(this, getString(R.string.reclaim_preparing), 0, 0));
+    if (ownsRun) return START_NOT_STICKY;
     ownsRun = true;
+    automatic = intent != null && intent.getBooleanExtra("automatic", false);
+    // The user asked for this: from now on it may also continue in the background.
+    Settings settings = new Settings(this);
+    settings.reclaimIdleRuns(0);
+    settings.reclaimAuto(new AccountStore(this).email());
     wake =
         getSystemService(PowerManager.class)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PhotosUnlimited:reclaim");
     wake.setReferenceCounted(false);
-    wake.acquire(30 * 60 * 1000L);
     new Thread(this::work, "photos-reclaim").start();
     return START_NOT_STICKY;
   }
 
-  /** Finishes staged copies left by an earlier install; see ReclaimRecovery. */
-  private void recover(PhotosApi api, String account) throws IOException {
-    ReclaimRecovery.index(this);
-    java.util.Set<String> pendingConsent = new Settings(this).recoveryCleanup();
-    List<ReclaimRecovery.Orphan> orphans = new java.util.ArrayList<>();
-    // Already verified and in Google Photos; only waiting for the user's delete consent.
-    for (ReclaimRecovery.Orphan o : ReclaimRecovery.orphans(this))
-      if (!pendingConsent.contains(o.uri().toString())) orphans.add(o);
-    if (orphans.isEmpty()) return;
-    say(
-        getResources()
-            .getQuantityString(R.plurals.reclaim_finishing_leftovers, orphans.size(), orphans.size()));
-    Settings settings = new Settings(this);
-    ReclaimRecovery.Result r =
-        ReclaimRecovery.finish(this, api, account, orphans, settings.recoveryApproved(), stop);
-    java.util.Set<String> cleanup = settings.recoveryCleanup();
-    for (android.net.Uri uri : r.consent()) cleanup.add(uri.toString());
-    settings.recoveryCleanup(cleanup);
-    settings.recoveryOtherAccount(r.otherAccount());
+  private void beforeItem() {
+    wake.acquire(30 * 60 * 1000L);
+    // Nobody tapped anything for this run: leaving Wi-Fi hands it to ReclaimJob, which waits.
+    if (automatic
+        && new Settings(this).wifi()
+        && getSystemService(android.net.ConnectivityManager.class).isActiveNetworkMetered())
+      stop.set(true);
+  }
+
+  private void work() {
+    try {
+      // If a background run is active this returns at once, and that run picks up new items.
+      ReclaimRun.run(this, stop, RUN_LIMIT, false, this::beforeItem);
+    } finally {
+      ownsRun = false;
+      if (wake.isHeld()) wake.release();
+      stopForeground(STOP_FOREGROUND_REMOVE);
+      stopSelf();
+    }
   }
 
   /**
@@ -168,132 +172,6 @@ public final class ReclaimService extends Service {
 
   /** Google Photos removed phone copies about 3 s after a cloud deletion in testing. */
   static final long GUARD_DELAY = 60_000;
-
-  private void guard(ReclaimDb db, ReclaimEngine engine, String account, long minAge) {
-    for (ReclaimEngine.Job job : db.guarding(account)) {
-      if (System.currentTimeMillis() - job.updated < minAge) continue;
-      try {
-        engine.guard(job);
-      } catch (IOException e) {
-        // Kept for the next run: the app's copy is only removed after a successful check.
-      }
-    }
-  }
-
-  private void say(String text) {
-    status = text;
-    getSystemService(NotificationManager.class).notify(7402, notification(text, 0, 0));
-  }
-
-  private void work() {
-    AccountStore store = new AccountStore(this);
-    String account = store.email();
-    long deadline = System.currentTimeMillis() + 25 * 60 * 1000L;
-    try (ReclaimDb db = new ReclaimDb(this)) {
-      if (account.isEmpty()) return;
-      String credential = store.load();
-      // Never act for one account with another account's credential.
-      if (!PhotosApi.email(credential).equalsIgnoreCase(account)) return;
-      PhotosApi api = new PhotosApi(credential, stop);
-      long[] lastNotice = {0};
-      ReclaimEngine engine =
-          new ReclaimEngine(
-              new ReclaimRemote(this, api, account, stop),
-              db,
-              new ReclaimEngine.Events() {
-                public void step(ReclaimEngine.Job job, String detail) {
-                  say(job.name + ": " + detail);
-                }
-
-                public void bytes(ReclaimEngine.Job job, long done, long total) {
-                  long now = System.currentTimeMillis();
-                  if (now - lastNotice[0] < 1000) return;
-                  lastNotice[0] = now;
-                  getSystemService(NotificationManager.class)
-                      .notify(7402, notification(job.name, done, total));
-                }
-              },
-              dir(this),
-              ReclaimEngine.SYSTEM);
-      recover(api, account);
-      long wait = 5000;
-      String stopped = null;
-      guard(db, engine, account, GUARD_DELAY);
-      outer:
-      while (System.currentTimeMillis() < deadline) {
-        List<ReclaimEngine.Job> pending = db.pending(account);
-        if (pending.isEmpty()) break;
-        boolean progressed = false, waiting = false;
-        // At most one item may be between "original removed" and "replacement confirmed": a
-        // charged replacement must stop the run before any other original is touched.
-        boolean inFlight = false;
-        for (ReclaimEngine.Job j : pending) if (j.state.remoteChanged()) inFlight = true;
-        for (ReclaimEngine.Job job : pending) {
-          PhotosApi.checkStopped(stop);
-          if (inFlight && !job.state.remoteChanged()) continue;
-          if (!account.equals(store.email())) throw new InterruptedIOException();
-          ReclaimEngine.State before = job.state;
-          try {
-            engine.run(job, deadline);
-          } catch (ReclaimEngine.Later e) {
-            waiting = true;
-            say(job.name + ": " + e.getMessage());
-          }
-          if (job.state != before) progressed = true;
-          if (job.state == ReclaimEngine.State.CHARGED
-              || job.state == ReclaimEngine.State.ATTENTION) {
-            // Something unexpected happened after a deletion: don't touch more originals.
-            db.cancelQueued(account);
-            stopped =
-                job.state == ReclaimEngine.State.CHARGED
-                    ? getString(R.string.reclaim_stopped_charged)
-                    : getString(R.string.reclaim_stopped_attention, job.name);
-            break outer;
-          }
-          guard(db, engine, account, GUARD_DELAY);
-        }
-        if (!waiting) continue;
-        // Google needs a moment to forget a deleted original or report a new item's storage.
-        ReclaimEngine.SYSTEM.sleep(progressed ? 5000 : wait);
-        wait = progressed ? 5000 : Math.min(wait * 2, 60000);
-      }
-      // Give Google Photos time to react to the deletions, then check every phone file.
-      long last = 0;
-      for (ReclaimEngine.Job job : db.guarding(account)) last = Math.max(last, job.updated);
-      if (last > 0) {
-        say(getString(R.string.reclaim_checking_phone));
-        long wait2 = last + GUARD_DELAY - System.currentTimeMillis();
-        if (wait2 > 0) ReclaimEngine.SYSTEM.sleep(Math.min(wait2, GUARD_DELAY));
-        guard(db, engine, account, 0);
-      }
-      int left = db.pending(account).size();
-      say(
-          stopped != null
-              ? stopped
-              : left == 0
-                  ? getString(R.string.reclaim_finished)
-                  : getResources()
-                      .getQuantityString(R.plurals.reclaim_still_in_progress, left, left));
-    } catch (InterruptedIOException e) {
-      say(getString(R.string.reclaim_paused));
-    } catch (PhotosApi.ApiException e) {
-      say(
-          e.signIn
-              ? getString(R.string.reclaim_reconnect)
-              : getString(R.string.reclaim_google_stopped, Text.reason(e)));
-    } catch (IOException e) {
-      say(getString(R.string.reclaim_interrupted, Text.reason(e)));
-    } catch (Exception e) {
-      say(getString(R.string.reclaim_unexpected));
-    } finally {
-      warnIfOnlyOnPhone(this, account);
-      BUSY.set(false);
-      ownsRun = false;
-      if (wake != null && wake.isHeld()) wake.release();
-      stopForeground(STOP_FOREGROUND_REMOVE);
-      stopSelf();
-    }
-  }
 
   @Override
   public void onDestroy() {

@@ -85,6 +85,9 @@ original must be gone before an identical replacement can exist. Each item there
 
 Safety properties:
 
+- If the connection or Google fails for a moment, the run waits and tries again. If
+  Android ends it, the rest continues in the background, still one item at a time, until
+  you pause it.
 - Every step is journaled before it runs; a crash resumes safely. If the copy changes
   before deletion, the original is restored from trash. A charged replacement or any
   item needing attention stops the whole run.

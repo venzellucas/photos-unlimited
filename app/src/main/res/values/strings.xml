@@ -99,14 +99,18 @@
     <string name="reclaim_stopped_attention">Stopped: %1$s needs attention. Remaining items weren’t touched.</string>
     <string name="reclaim_checking_phone">Checking that photos are still on this phone…</string>
     <string name="reclaim_finished">Finished.</string>
-    <plurals name="reclaim_still_in_progress">
-        <item quantity="one">%1$d item still in progress. Open Storage to continue.</item>
-        <item quantity="other">%1$d items still in progress. Open Storage to continue.</item>
-    </plurals>
+    <!-- %1$d and %2$d are numbers of items. -->
+    <string name="reclaim_progress">%1$d of %2$d done</string>
+    <!-- %1$s is an error message without a final period. -->
+    <string name="reclaim_retrying">Not going through right now: %1$s. Trying again soon.</string>
+    <!-- Fits inside reclaim_retrying and reclaim_continues_after. -->
+    <string name="reclaim_reason_network">the connection failed</string>
+    <string name="reclaim_continues">Stopped for now. The rest will continue automatically.</string>
+    <!-- %1$s is an error message without a final period. -->
+    <string name="reclaim_continues_after">Stopped for now: %1$s. The rest will continue automatically.</string>
+    <string name="reclaim_gave_up">Several attempts got nowhere, so automatic tries stopped. Resume when you have a good connection.</string>
     <string name="reclaim_paused">Paused. Items already started will continue when you resume.</string>
     <string name="reclaim_reconnect">Reconnect your Google account to continue freeing storage.</string>
-    <!-- %1$s is an error message. -->
-    <string name="reclaim_google_stopped">Google Photos stopped the run: %1$s</string>
     <!-- %1$s is an error message. -->
     <string name="reclaim_interrupted">Interrupted: %1$s Resume to continue.</string>
     <string name="reclaim_unexpected">The run stopped unexpectedly. Items already started will resume safely.</string>

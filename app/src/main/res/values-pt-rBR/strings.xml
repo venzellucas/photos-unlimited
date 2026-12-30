@@ -102,15 +102,18 @@
     <string name="reclaim_stopped_attention">Interrompido: %1$s precisa de atenção. Os itens restantes não foram alterados.</string>
     <string name="reclaim_checking_phone">Verificando se as fotos ainda estão neste smartphone…</string>
     <string name="reclaim_finished">Concluído.</string>
-    <plurals name="reclaim_still_in_progress">
-        <item quantity="one">%1$d item ainda em andamento. Abra Armazenamento para continuar.</item>
-        <item quantity="many">%1$d itens ainda em andamento. Abra Armazenamento para continuar.</item>
-        <item quantity="other">%1$d itens ainda em andamento. Abra Armazenamento para continuar.</item>
-    </plurals>
+    <!-- %1$d and %2$d are numbers of items. -->
+    <string name="reclaim_progress">%1$d de %2$d concluídos</string>
+    <!-- %1$s is an error message without a final period. -->
+    <string name="reclaim_retrying">Sem sucesso no momento: %1$s. Vamos tentar de novo em breve.</string>
+    <!-- Fits inside reclaim_retrying and reclaim_continues_after. -->
+    <string name="reclaim_reason_network">a conexão falhou</string>
+    <string name="reclaim_continues">Parou por enquanto. O restante continuará automaticamente.</string>
+    <!-- %1$s is an error message without a final period. -->
+    <string name="reclaim_continues_after">Parou por enquanto: %1$s. O restante continuará automaticamente.</string>
+    <string name="reclaim_gave_up">Várias tentativas não avançaram, então as tentativas automáticas pararam. Retome quando tiver uma boa conexão.</string>
     <string name="reclaim_paused">Pausado. Os itens já iniciados continuarão quando você retomar.</string>
     <string name="reclaim_reconnect">Reconecte sua Conta do Google para continuar liberando espaço.</string>
-    <!-- %1$s is an error message. -->
-    <string name="reclaim_google_stopped">O Google Fotos interrompeu a execução: %1$s</string>
     <!-- %1$s is an error message. -->
     <string name="reclaim_interrupted">Interrompido: %1$s Retome para continuar.</string>
     <string name="reclaim_unexpected">A execução foi interrompida inesperadamente. Os itens já iniciados serão retomados com segurança.</string>

@@ -191,6 +191,7 @@ public final class MainActivity extends ThemedActivity {
     handler.removeCallbacks(ticker);
     handler.post(ticker);
     checkGooglePhotosBackup();
+    continueReclaim();
     io.execute(
         () -> {
           try {
@@ -811,6 +812,7 @@ public final class MainActivity extends ThemedActivity {
           List<LibraryProtocol.Item> items = List.of();
           List<ReclaimEngine.Job> jobList = List.of();
           int[] safety = new int[2];
+          int[] unfinished = new int[1];
           List<ReclaimRecovery.Orphan> reviewList = new ArrayList<>();
           try {
             if (view == 3) {
@@ -820,6 +822,8 @@ public final class MainActivity extends ThemedActivity {
               }
               try (ReclaimDb db = new ReclaimDb(this)) {
                 jobList = db.recent(email, 20);
+                // The list above shows only the newest 20; a long queue goes far beyond it.
+                unfinished[0] = db.pending(email).size();
                 safety[0] = db.unsafe(email);
               }
               if (!ReclaimService.busy()) {
@@ -859,7 +863,7 @@ public final class MainActivity extends ThemedActivity {
                   else if (view == 2) updateActivity(recent);
                   else if (view == 3) {
                     updateStorage(result, rows);
-                    updateReclaim(jobs, safety[0], safety[1], review);
+                    updateReclaim(jobs, unfinished[0], safety[0], safety[1], review);
                   }
                 });
           } catch (Exception e) {
@@ -1225,6 +1229,7 @@ public final class MainActivity extends ThemedActivity {
 
   private void updateReclaim(
       List<ReclaimEngine.Job> jobs,
+      int active,
       int onlyOnPhone,
       int leftovers,
       List<ReclaimRecovery.Orphan> review) {
@@ -1243,11 +1248,10 @@ public final class MainActivity extends ThemedActivity {
             ? View.GONE
             : View.VISIBLE);
     long freed = 0;
-    int active = 0;
     for (ReclaimEngine.Job job : jobs) {
       if (job.state == ReclaimEngine.State.DONE && job.charged != null) freed += job.charged;
-      if (!job.state.terminal()) active++;
     }
+    String note = settings.reclaimNote();
     String text =
         (freed > 0 ? getString(R.string.freeup_freed, bytes(freed)) + " " : "")
             + (running
@@ -1255,7 +1259,8 @@ public final class MainActivity extends ThemedActivity {
                 : active > 0
                     ? getResources()
                         .getQuantityString(R.plurals.freeup_unfinished, active, active)
-                    : getString(R.string.freeup_idle));
+                        + (note.isEmpty() ? "" : "\n" + note)
+                    : note.isEmpty() ? getString(R.string.freeup_idle) : note);
     if (onlyOnPhone > 0)
       text +=
           "\n\n"
@@ -1507,7 +1512,19 @@ public final class MainActivity extends ThemedActivity {
         .show();
   }
 
+  /** Opening the app resumes an interrupted run at once instead of when Android gets to it. */
+  private void continueReclaim() {
+    if (!ReclaimJob.mayContinue(this) || ReclaimService.busy() || InventoryService.busy()) return;
+    if (settings.wifi()
+        && getSystemService(android.net.ConnectivityManager.class).isActiveNetworkMetered()) return;
+    startReclaim(true);
+  }
+
   private void startReclaim() {
+    startReclaim(false);
+  }
+
+  private void startReclaim(boolean automatic) {
     if (account.email().isEmpty()) {
       connect();
       return;
@@ -1517,7 +1534,8 @@ public final class MainActivity extends ThemedActivity {
       return;
     }
     try {
-      startForegroundService(new Intent(this, ReclaimService.class));
+      startForegroundService(
+          new Intent(this, ReclaimService.class).putExtra("automatic", automatic));
     } catch (RuntimeException e) {
       message(getString(R.string.freeup_start_failed));
     }
@@ -1654,7 +1672,9 @@ public final class MainActivity extends ThemedActivity {
       message(getString(R.string.account_pause_first));
       return;
     }
-    if (unfinishedReclaim()) return;
+    // Reconnecting the same account is how a lost sign-in gets repaired, so it is always allowed;
+    // SignInActivity refuses a different one while an item is only on this phone.
+    if (account.email().isEmpty() && unfinishedReclaim()) return;
     startActivity(new Intent(this, SignInActivity.class));
   }
 
@@ -1770,6 +1790,13 @@ public final class MainActivity extends ThemedActivity {
         .setPositiveButton(
             R.string.account_disconnect,
             (d, w) -> {
+              // Free up may have started in the background while this dialog was open.
+              if (ReclaimService.busy()) {
+                message(getString(R.string.storage_pause_freeup));
+                return;
+              }
+              if (unfinishedReclaim()) return;
+              ReclaimRun.pause(this);
               String old = account.email();
               settings.enabled(false);
               BackupEngine.cancel();

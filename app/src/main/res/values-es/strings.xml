@@ -102,15 +102,18 @@
     <string name="reclaim_stopped_attention">Detenido: %1$s requiere atención. No se tocaron los elementos restantes.</string>
     <string name="reclaim_checking_phone">Comprobando que las fotos siguen en este teléfono…</string>
     <string name="reclaim_finished">Terminado.</string>
-    <plurals name="reclaim_still_in_progress">
-        <item quantity="one">%1$d elemento sigue en curso. Abre Almacenamiento para continuar.</item>
-        <item quantity="many">%1$d elementos siguen en curso. Abre Almacenamiento para continuar.</item>
-        <item quantity="other">%1$d elementos siguen en curso. Abre Almacenamiento para continuar.</item>
-    </plurals>
+    <!-- %1$d and %2$d are numbers of items. -->
+    <string name="reclaim_progress">%1$d de %2$d completados</string>
+    <!-- %1$s is an error message without a final period. -->
+    <string name="reclaim_retrying">No funciona en este momento: %1$s. Se volverá a intentar pronto.</string>
+    <!-- Fits inside reclaim_retrying and reclaim_continues_after. -->
+    <string name="reclaim_reason_network">la conexión falló</string>
+    <string name="reclaim_continues">Se detuvo por ahora. El resto continuará automáticamente.</string>
+    <!-- %1$s is an error message without a final period. -->
+    <string name="reclaim_continues_after">Se detuvo por ahora: %1$s. El resto continuará automáticamente.</string>
+    <string name="reclaim_gave_up">Varios intentos no avanzaron, así que se detuvieron los intentos automáticos. Reanuda cuando tengas una buena conexión.</string>
     <string name="reclaim_paused">En pausa. Los elementos que ya se habían iniciado continuarán cuando reanudes.</string>
     <string name="reclaim_reconnect">Vuelve a conectar tu cuenta de Google para seguir liberando espacio.</string>
-    <!-- %1$s is an error message. -->
-    <string name="reclaim_google_stopped">Google Fotos detuvo la ejecución: %1$s</string>
     <!-- %1$s is an error message. -->
     <string name="reclaim_interrupted">Interrumpido: %1$s Reanuda para continuar.</string>
     <string name="reclaim_unexpected">La ejecución se detuvo inesperadamente. Los elementos que ya se habían iniciado se reanudarán de forma segura.</string>

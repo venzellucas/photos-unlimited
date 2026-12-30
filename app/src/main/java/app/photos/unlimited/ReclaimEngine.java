@@ -377,6 +377,7 @@ public final class ReclaimEngine {
     List<PhotosApi.Link> links = remote.downloadLinks(job.key);
     if (links.size() > 6) links = links.subList(0, 6);
     int tried = 0;
+    IOException temporary = null;
     for (PhotosApi.Link link : links) {
       tried++;
       events.step(job, Text.get(R.string.job_downloading, link.path()));
@@ -385,11 +386,11 @@ public final class ReclaimEngine {
         digest =
             remote.download(
                 link.url(), part, job.size, (bytes, total) -> events.bytes(job, bytes, job.size));
-      } catch (InterruptedIOException e) {
-        part.delete();
-        throw e;
       } catch (IOException e) {
         part.delete();
+        if (e instanceof PhotosApi.ApiException a && a.signIn) throw e;
+        if (ReclaimLoop.temporary(e)) temporary = e;
+        else if (e instanceof InterruptedIOException) throw e;
         events.step(job, Text.get(R.string.job_candidate_failed, link.path(), Text.reason(e)));
         continue;
       }
@@ -417,6 +418,8 @@ public final class ReclaimEngine {
                       : R.string.job_checksum_differs)));
       part.delete();
     }
+    // The original may be behind the link that failed: nothing is proven yet, so try again later.
+    if (temporary != null) throw temporary;
     fail(
         job,
         tried == 0

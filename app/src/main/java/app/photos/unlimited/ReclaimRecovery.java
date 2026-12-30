@@ -214,6 +214,8 @@ public final class ReclaimRecovery {
         }
         if (remove(context, orphan)) removed++;
         else consent.add(orphan.uri());
+      } catch (java.net.SocketTimeoutException e) {
+        failed++; // Not a pause, although Java calls it an interruption.
       } catch (InterruptedIOException e) {
         throw e;
       } catch (ReclaimEngine.Later e) {
