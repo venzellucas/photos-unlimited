@@ -10,3 +10,7 @@ access diagnostic and is subject to Google's SDK terms. Gradle and its wrapper
 retain their Apache License 2.0 notices. Dependency coordinates and versions are
 listed in the Gradle build files; these project notices do not replace the licenses
 of those dependencies.
+
+The in-app icons (`app/src/main/res/drawable/ic_*.xml`, except the launcher icon) are Material Symbols Rounded by Google, converted from SVG to Android
+vector drawables, under the Apache License 2.0.
+The license text is in `app/src/main/assets/APACHE-2.0.txt` and bundled in the APK. The launcher icon is original artwork.

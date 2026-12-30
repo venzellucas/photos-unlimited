@@ -1,7 +1,7 @@
 # Photos Unlimited design system
 
 Status: native UI implemented for version 0.2.0, 13 November 2026; current as of
-version 1.1.0 (update card, Check for updates, tonal launcher icon). The earlier
+version 1.1.0 (update card, Check for updates), plus the December 2026 icon refresh. The earlier
 interactive prototype remains a sample-data design reference. Release validation
 is recorded separately in the build artifacts.
 
@@ -141,16 +141,18 @@ exists. Do not infer an ETA from a sample or show invented throughput.
 
 ## Icon specification
 
-Retain the cloud/upload idea with a clean silhouette, at a consistent stroke
-weight for in-app icons. Create a vector launcher foreground, separate opaque
+In-app icons are Material Symbols Rounded, weight 400, 24 dp, outlined; the
+selected bottom-navigation item uses the filled form where the symbol has one.
+
+Retain the cloud/upload idea with a clean silhouette. Create a vector launcher foreground, separate opaque
 background, and a true monochrome layer. Let the launcher supply its mask;
 avoid baking a circular mask into the artwork. Test circle and squircle masks,
 themed icons, and light/dark wallpaper combinations. The native application now includes a
 vector foreground, independent background, and monochrome adaptive layer.
 
-The launcher icon uses a tonal style: a filled dark-sage cloud `#18513C` (the
-dark theme's `primaryContainer`) on mint `#B5F1D1` (the light theme's
-`primaryContainer`), with the up-arrow cut out as a real hole. The monochrome
+The launcher icon is one rounded cloud on plain white, with a diagonal teal
+gradient (`#00796B`, `#12B08F`, `#7CF0C8`) and no shadow or outline. The
+up-arrow is cut out as a real hole. The monochrome
 layer reuses the foreground, so themed icons take its alpha and keep the arrow.
 `tools/make-icon.py` generates the outline and checks it (shape, 66 dp safe
 zone, centring). Its docstring has the regeneration command, which writes the

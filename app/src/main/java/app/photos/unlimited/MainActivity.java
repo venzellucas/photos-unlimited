@@ -133,10 +133,10 @@ public final class MainActivity extends ThemedActivity {
             ? NavigationBarView.LABEL_VISIBILITY_SELECTED
             : NavigationBarView.LABEL_VISIBILITY_LABELED);
     navigation.setItemHorizontalTranslationEnabled(true);
-    navigation.getMenu().add(0, R.id.nav_backup, 0, R.string.main_nav_backup).setIcon(R.drawable.ic_backup);
+    navigation.getMenu().add(0, R.id.nav_backup, 0, R.string.main_nav_backup).setIcon(R.drawable.nav_backup);
     navigation.getMenu().add(0, R.id.nav_activity, 1, R.string.main_nav_activity).setIcon(R.drawable.ic_activity);
-    navigation.getMenu().add(0, R.id.nav_storage, 2, R.string.main_nav_storage).setIcon(R.drawable.ic_storage);
-    navigation.getMenu().add(0, R.id.nav_settings, 3, R.string.main_nav_settings).setIcon(R.drawable.ic_settings);
+    navigation.getMenu().add(0, R.id.nav_storage, 2, R.string.main_nav_storage).setIcon(R.drawable.nav_storage);
+    navigation.getMenu().add(0, R.id.nav_settings, 3, R.string.main_nav_settings).setIcon(R.drawable.nav_settings);
     selectScreen(screen);
     navigation.setOnItemSelectedListener(
         item -> {
@@ -1903,6 +1903,11 @@ public final class MainActivity extends ThemedActivity {
             String license;
             try (var input = getAssets().open("XOB0T-LICENSE.txt")) {
               license = new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            }
+            try (var input = getAssets().open("APACHE-2.0.txt")) {
+              license +=
+                  "\n\nMaterial Symbols (icons), Google, Apache License 2.0\n\n"
+                      + new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             }
             String version = installedVersionName();
             String text = getString(R.string.about_text, version, license);

@@ -7,7 +7,7 @@ website icon (64-unit square showing the visible 72 dp viewport). Nothing is
 written unless every check passes.
 
 The outline is computed, then checked against the analytic shape:
-  * cloud = union of three circles and a rectangle; hole = a 5.5-wide
+  * cloud = union of three circles and a rectangle; hole = a 6-wide
     round-capped, round-joined stroke of the arrow;
   * the emitted path (parsed back from its own text, so a wrong arc flag
     fails) matches that shape on a 0.25 dp grid, away from edges;
@@ -15,10 +15,10 @@ The outline is computed, then checked against the analytic shape:
     least 1 dp from the cloud's edge, and the cloud is centred.
 Standard library only.
 
-Regenerate (from the repository root; PUBLIC is the public checkout):
+Regenerate (from the repository root):
   python3 tools/make-icon.py \
     --drawable-out app/src/main/res/drawable/ic_launcher_foreground.xml \
-    --svg-out PUBLIC/docs/icon.svg
+    --svg-out docs/icon.svg
 Add --check to verify that both files still match without writing them.
 """
 
@@ -27,18 +27,21 @@ import math
 import re
 import sys
 
-# Variant C geometry, before the shift that centres it on the canvas.
-SHIFT = (-3.0, 3.5)
-BIG, LEFT, RIGHT = ((57, 49), 15), ((41, 57), 10), ((72, 56), 11)
-RECT = (41, 47, 72, 67)  # x0, y0, x1, y1
-STEM = ((57, 63), (57, 46))  # bottom, apex
-ARMS = ((50, 53), (64, 53))  # left and right arm ends
-R = 5.5 / 2  # arrow stroke half-width
+# Geometry before the shift that centres it on the canvas.
+SHIFT = (-2.05, -0.25)
+BIG, LEFT, RIGHT = ((55.4, 52), 16.5), ((41, 60.5), 12.5), ((70.3, 59.7), 13.3)
+RECT = (41, 60, 70.3, 73)  # x0, y0, x1, y1: fills the base between the side circles
+STEM = ((55.4, 67), (55.4, 51))  # bottom, apex
+ARMS = ((47.9, 58.5), (62.9, 58.5))  # left and right arm ends
+R = 6 / 2  # arrow stroke half-width
+BOUNDS = (26.45, 35.25, 81.55, 72.75)  # expected, centred on the canvas
 
 SAFE_RADIUS = 33.0  # 66 dp safe zone around the canvas centre
 CENTRE = 54.0
-COLOR = "#18513C"
-BACKGROUND = "#B5F1D1"
+BACKGROUND = "#FFFFFF"
+# Diagonal gradient, from the lower left to the upper right of the cloud.
+GRADIENT = ((30, 75), (72, 35))
+STOPS = ((0, "#00796B"), (0.55, "#12B08F"), (1, "#7CF0C8"))
 
 
 class CheckFailed(Exception):
@@ -93,21 +96,19 @@ def arc(circle, start_deg, end_deg, sweep):
 
 
 def cloud():
-  x0, y0, x1, y1 = RECT
+  y1 = RECT[3]
   require(abs(LEFT[0][1] + LEFT[1] - y1) < 1e-9 and abs(RIGHT[0][1] + RIGHT[1] - y1) < 1e-9,
           "the side circles must touch the base")
-  # Where the big circle crosses the rectangle's top edge, on the left.
-  top_left = (BIG[0][0] - math.sqrt(BIG[1] ** 2 - (y0 - BIG[0][1]) ** 2), y0)
-  # The upper crossing of the big and right circles.
-  q = min(intersections(BIG, RIGHT), key=lambda p: p[1])
+  # The upper crossings of the big circle with the left and right circles.
+  p = min(intersections(BIG, LEFT), key=lambda c: c[1])
+  q = min(intersections(BIG, RIGHT), key=lambda c: c[1])
   return [
       ("M", at(LEFT, 90)),  # base, bottom of the left circle
-      arc(LEFT, 90, 180, 1),  # up the left side (two arcs: none is exactly 180°)
-      arc(LEFT, 180, 270, 1),  # to the left circle's top, the rectangle's top-left corner
-      ("L", top_left),  # short flat edge along the rectangle's top
+      arc(LEFT, 90, 180, 1),  # up the left side
+      arc(LEFT, 180, angle(LEFT, p), 1),  # to where the big circle takes over
       # Arcs are split at their extreme points: an arc near 180° has a centre that
       # rounding of its endpoints can move a lot, and the extremes become exact.
-      arc(BIG, angle(BIG, top_left), 270, 1),
+      arc(BIG, angle(BIG, p), 270, 1),
       arc(BIG, 270, angle(BIG, q), 1),
       arc(RIGHT, angle(RIGHT, q), 360, 1),
       arc(RIGHT, 0, 90, 1),
@@ -274,7 +275,7 @@ def check(path_data):
   cloud_pts, hole_pts = densify(polys[0]), densify(polys[1])
   xs, ys = [p[0] for p in cloud_pts], [p[1] for p in cloud_pts]
   bounds = (min(xs), min(ys), max(xs), max(ys))
-  for got, want in zip(bounds, (28, 37.5, 80, 70.5)):
+  for got, want in zip(bounds, BOUNDS):
     require(abs(got - want) <= 0.01, f"cloud bounds {bounds}")
   require(abs((bounds[0] + bounds[2]) / 2 - CENTRE) <= 0.01, "cloud is not centred horizontally")
   require(abs((bounds[1] + bounds[3]) / 2 - CENTRE) <= 0.01, "cloud is not centred vertically")
@@ -302,18 +303,34 @@ def website_svg():
   data = emit([cloud(), hole()], to_site, scale)
   xs = [p[0] for p in densify(flatten(data)[0])]
   ys = [p[1] for p in densify(flatten(data)[0])]
-  for got, want in zip((min(xs), min(ys), max(xs), max(ys)), (8.89, 17.33, 55.11, 46.67)):
+  for got, want in zip((min(xs), min(ys), max(xs), max(ys)), (*to_site(BOUNDS[:2]), *to_site(BOUNDS[2:]))):
     require(abs(got - want) <= 0.02, "website cloud bounds")
+  (gx0, gy0), (gx1, gy1) = (to_site(p) for p in GRADIENT)
+  stops = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in STOPS)
   return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+          f'<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="{fmt(gx0)}" y1="{fmt(gy0)}" '
+          f'x2="{fmt(gx1)}" y2="{fmt(gy1)}">{stops}</linearGradient>'
           f'<rect width="64" height="64" rx="18" fill="{BACKGROUND}"/>'
-          f'<path fill="{COLOR}" fill-rule="evenodd" d="{data}"/></svg>\n')
+          f'<path fill="url(#g)" fill-rule="evenodd" d="{data}"/></svg>\n')
 
 
 DRAWABLE = """<!-- Generated by tools/make-icon.py; do not edit by hand. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="{color}" android:fillType="evenOdd" android:pathData="{data}"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillType="evenOdd" android:pathData="{data}">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="{x0}" android:startY="{y0}" android:endX="{x1}" android:endY="{y1}">
+{items}
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>
 """
+
+
+def drawable(path_data):
+  (x0, y0), (x1, y1) = GRADIENT
+  items = "\n".join(f'                <item android:offset="{o}" android:color="{c}"/>' for o, c in STOPS)
+  return DRAWABLE.format(data=path_data, x0=x0, y0=y0, x1=x1, y1=y1, items=items)
 
 
 def main():
@@ -328,7 +345,7 @@ def main():
     far, margin, checked = check(path_data)
     outputs = {}  # built in full before any file is opened
     if args.drawable_out:
-      outputs[args.drawable_out] = DRAWABLE.format(color=COLOR, data=path_data)
+      outputs[args.drawable_out] = drawable(path_data)
     if args.svg_out:
       outputs[args.svg_out] = website_svg()
   except CheckFailed as e:
